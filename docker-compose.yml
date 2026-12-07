@@ -1,0 +1,15 @@
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: gambledle_postgres
+    environment:
+      POSTGRES_USER: clem
+      POSTGRES_PASSWORD: poiuytreza123
+      POSTGRES_DB: gambledle
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+volumes:
+  pgdata:
