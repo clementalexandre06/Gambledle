@@ -6,42 +6,41 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"packs"
+
+	"gambledle/internal/auth"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 func main() {
-	dbURL := "postgres://clem:poiuytreza123@localhost:5432/gambledle?sslmode=disable"
+	dbURL := "postgres://devuser:devpassword@localhost:5432/monjeu?sslmode=disable"
 	pool, err := pgxpool.New(context.Background(), dbURL)
 	if err != nil {
 		log.Fatalf("Impossible de se connecter à Postgres : %v", err)
 	}
 	defer pool.Close()
 
-	if err := pool.Ping(context.Background()); err != nil {
-		log.Fatalf("Postgres ne répond pas : %v", err)
-	}
-	log.Println("Connecté à PostgreSQL !")
-
+	authHandler := &auth.Handler{DB: pool}
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]string{
-			"status": "ok",
-			"db":     "connected",
-		})
+		json.NewEncoder(w).Encode(map[string]string{"status": "ok"})
 	})
 
-	// Middleware CORS strict (autorise uniquement React en dev)
-	handler := corsMiddleware(mux)
+	mux.HandleFunc("POST /api/register", authHandler.Register)
+	mux.HandleFunc("POST /api/login", authHandler.Login)
+
+	packHandler := &packs.Handler{DB: pool}
+	mux.HandleFunc("POST /api/packs/open", authHandler.RequireAuth(packHandler.OpenPack))
 
 	port := os.Getenv("PORT")
 	if port == "" {
 		port = "8080"
 	}
 	log.Printf("Serveur Go lancé sur http://localhost:%s", port)
-	log.Fatal(http.ListenAndServe(":"+port, handler))
+	log.Fatal(http.ListenAndServe(":"+port, corsMiddleware(mux)))
 }
 
 func corsMiddleware(next http.Handler) http.Handler {
