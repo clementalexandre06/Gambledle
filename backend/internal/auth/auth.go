@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 	"context"
+	"log"
 
 	"github.com/alexedwards/argon2id"
 	"github.com/jackc/pgx/v5"
@@ -59,6 +60,7 @@ func (h *Handler) Register(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "Ce pseudo est déjà pris", http.StatusConflict)
 			return
 		}
+		log.Printf("Erreur SQL Register : %v", err) // <-- Affiche la vraie cause dans ton terminal
 		http.Error(w, "Erreur serveur", http.StatusInternalServerError)
 		return
 	}

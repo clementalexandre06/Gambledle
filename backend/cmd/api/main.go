@@ -6,8 +6,8 @@ import (
 	"log"
 	"net/http"
 	"os"
-	"packs"
 
+	"gambledle/internal/packs"
 	"gambledle/internal/auth"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -28,10 +28,11 @@ func main() {
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]string{"status": "ok"})
 	})
-
+	
 	mux.HandleFunc("POST /api/register", authHandler.Register)
 	mux.HandleFunc("POST /api/login", authHandler.Login)
 
+	//packs
 	packHandler := &packs.Handler{DB: pool}
 	mux.HandleFunc("POST /api/packs/open", authHandler.RequireAuth(packHandler.OpenPack))
 

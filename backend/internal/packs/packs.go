@@ -6,7 +6,7 @@ import (
 	"math/big"
 	"net/http"
 
-	"Gambledle/internal/auth" // Remplace par le nom exact de ton module dans go.mod si différent
+	"gambledle/internal/auth" // Remplace par le nom exact de ton module dans go.mod si différent
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
