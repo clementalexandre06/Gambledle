@@ -1,12 +1,11 @@
 package packs
 
 import (
-	"crypto/rand"
 	"encoding/json"
-	"math/big"
 	"net/http"
-
-	"gambledle/internal/auth" // Remplace par le nom exact de ton module dans go.mod si différent
+	"crypto/rand"
+	"math/big"
+	"gambledle/internal/auth" 
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -26,7 +25,11 @@ type Card struct {
 const PackPrice = 100
 
 func (h *Handler) OpenPack(w http.ResponseWriter, r *http.Request) {
-	userID := r.Context().Value(auth.UserIDKey).(int)
+	userID, ok := auth.UserID(r.Context())
+	if !ok {
+		http.Error(w, "Non authentifié", http.StatusUnauthorized)
+		return
+	}
 	ctx := r.Context()
 
 	// 1. Démarrage d'une transaction SQL atomique
@@ -56,18 +59,23 @@ func (h *Handler) OpenPack(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Erreur serveur", http.StatusInternalServerError)
 		return
 	}
-	defer rows.Close()
 
 	var catalog []Card
 	totalWeight := 0
 	for rows.Next() {
 		var c Card
 		if err := rows.Scan(&c.ID, &c.Name, &c.Rarity, &c.Weight, &c.ImageURL); err != nil {
+			rows.Close()
 			http.Error(w, "Erreur serveur", http.StatusInternalServerError)
 			return
 		}
 		catalog = append(catalog, c)
 		totalWeight += c.Weight
+	}
+	rows.Close() // libère la connexion avant les Exec suivants de la transaction
+	if err := rows.Err(); err != nil {
+		http.Error(w, "Erreur serveur", http.StatusInternalServerError)
+		return
 	}
 
 	if len(catalog) == 0 || totalWeight <= 0 {
@@ -123,4 +131,45 @@ func (h *Handler) OpenPack(w http.ResponseWriter, r *http.Request) {
 		"card":        wonCard,
 		"new_balance": newBalance,
 	})
+}
+
+type CollectionCard struct {
+	Card
+	Quantity int `json:"quantity"`
+}
+
+func (h *Handler) ListCards(w http.ResponseWriter, r *http.Request) {
+	userID, ok := auth.UserID(r.Context())
+	if !ok {
+		http.Error(w, "Non authentifié", http.StatusUnauthorized)
+		return
+	}
+
+	rows, err := h.DB.Query(r.Context(), `
+		SELECT c.id, c.name, c.rarity, c.image_url, COALESCE(uc.quantity, 0)
+		FROM cards c
+		LEFT JOIN user_cards uc ON uc.card_id = c.id AND uc.user_id = $1
+		ORDER BY c.id`, userID)
+	if err != nil {
+		http.Error(w, "Erreur serveur", http.StatusInternalServerError)
+		return
+	}
+	defer rows.Close()
+
+	cards := []CollectionCard{}
+	for rows.Next() {
+		var c CollectionCard
+		if err := rows.Scan(&c.ID, &c.Name, &c.Rarity, &c.ImageURL, &c.Quantity); err != nil {
+			http.Error(w, "Erreur serveur", http.StatusInternalServerError)
+			return
+		}
+		cards = append(cards, c)
+	}
+	if err := rows.Err(); err != nil {
+		http.Error(w, "Erreur serveur", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(cards)
 }

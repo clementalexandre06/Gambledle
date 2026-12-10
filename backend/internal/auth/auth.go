@@ -169,3 +169,35 @@ func (h *Handler) RequireAuth(next http.HandlerFunc) http.HandlerFunc {
 		next.ServeHTTP(w, r.WithContext(ctx))
 	}
 }
+
+func (h *Handler) Me(w http.ResponseWriter, r *http.Request) {
+	userID, ok := UserID(r.Context())
+	if !ok {
+		http.Error(w, "Non authentifié", http.StatusUnauthorized)
+		return
+	}
+	var username string
+	var points int
+	err := h.DB.QueryRow(r.Context(),
+		"SELECT username, points FROM users WHERE id = $1", userID).Scan(&username, &points)
+	if err != nil {
+		http.Error(w, "Erreur serveur", http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]any{"username": username, "points": points})
+}
+
+func (h *Handler) Logout(w http.ResponseWriter, r *http.Request) {
+	if c, err := r.Cookie("session_token"); err == nil {
+		sum := sha256.Sum256([]byte(c.Value))
+		h.DB.Exec(r.Context(), "DELETE FROM sessions WHERE token_hash = $1", hex.EncodeToString(sum[:]))
+	}
+	http.SetCookie(w, &http.Cookie{Name: "session_token", Value: "", Path: "/", MaxAge: -1, HttpOnly: true})
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func UserID(ctx context.Context) (int, bool) {
+	id, ok := ctx.Value(UserIDKey).(int)
+	return id, ok
+}

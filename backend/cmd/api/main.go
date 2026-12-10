@@ -6,6 +6,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"time"
 
 	"gambledle/internal/packs"
 	"gambledle/internal/auth"
@@ -14,7 +15,10 @@ import (
 )
 
 func main() {
-	dbURL := "postgres://devuser:devpassword@localhost:5432/monjeu?sslmode=disable"
+	dbURL := os.Getenv("DATABASE_URL")
+	if dbURL == "" {
+		log.Fatal("DATABASE_URL manquante")
+	}
 	pool, err := pgxpool.New(context.Background(), dbURL)
 	if err != nil {
 		log.Fatalf("Impossible de se connecter à Postgres : %v", err)
@@ -22,26 +26,37 @@ func main() {
 	defer pool.Close()
 
 	authHandler := &auth.Handler{DB: pool}
+	packHandler := &packs.Handler{DB: pool}
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]string{"status": "ok"})
 	})
-	
+
 	mux.HandleFunc("POST /api/register", authHandler.Register)
 	mux.HandleFunc("POST /api/login", authHandler.Login)
+	mux.HandleFunc("POST /api/logout", authHandler.RequireAuth(authHandler.Logout))
+	mux.HandleFunc("GET /api/me", authHandler.RequireAuth(authHandler.Me))
 
-	//packs
-	packHandler := &packs.Handler{DB: pool}
 	mux.HandleFunc("POST /api/packs/open", authHandler.RequireAuth(packHandler.OpenPack))
+	mux.HandleFunc("GET /api/cards", authHandler.RequireAuth(packHandler.ListCards))
 
 	port := os.Getenv("PORT")
 	if port == "" {
 		port = "8080"
 	}
+
+	srv := &http.Server{
+		Addr:              ":" + port,
+		Handler:           corsMiddleware(mux),
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       10 * time.Second,
+		WriteTimeout:      10 * time.Second,
+		IdleTimeout:       60 * time.Second,
+	}
 	log.Printf("Serveur Go lancé sur http://localhost:%s", port)
-	log.Fatal(http.ListenAndServe(":"+port, corsMiddleware(mux)))
+	log.Fatal(srv.ListenAndServe())
 }
 
 func corsMiddleware(next http.Handler) http.Handler {
