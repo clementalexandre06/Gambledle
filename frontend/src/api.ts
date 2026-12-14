@@ -1,8 +1,11 @@
 // src/api.ts
-export type Rarity = 'common' | 'rare' | 'epic' | 'legendary' //a modif peut etre
-export interface Card { id: number; name: string; rarity: Rarity; image_url: string }
-export interface Me { username: string; points: number }
 export type CollectionCard = Card & { quantity: number }
+
+export type Rarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary'
+export type Category = 'constellation' | 'moon' | 'planet' | 'star'
+export interface Card { id: number; name: string; rarity: Rarity; category: Category; image_url: string }
+export interface Me { username: string; points: number; can_claim_daily: boolean }
+export interface PackInfo { id: string; name: string; price: number }
 
 export class ApiError extends Error {
   status: number
@@ -37,7 +40,9 @@ export const api = {
   login: (username: string, password: string) => request('/login', body({ username, password })),
   logout: () => request<void>('/logout', { method: 'POST' }),
   me: () => request<Me>('/me'),
-  openPack: () => request<{ card: Card; new_balance: number }>('/packs/open', { method: 'POST' }),
+  daily: () => request<{ points: number }>('/daily', { method: 'POST' }),
+  packs: () => request<PackInfo[]>('/packs'),
+  openPack: (pack: string) => request<{ card: Card; new_balance: number }>('/packs/open', body({ pack })),
   cards: () => request<CollectionCard[]>('/cards'),
   plinkoConfig: () => request<PlinkoConfig>('/games/plinko/config'),
   plinko: (bet: number, risk: Risk) => request<PlinkoResult>('/games/plinko', body({ bet, risk })),

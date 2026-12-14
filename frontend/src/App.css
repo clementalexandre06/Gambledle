@@ -1,3 +1,4 @@
+/* MAIN */
 .nav { display: flex; align-items: center; gap: 16px; padding: 12px 24px; border-bottom: 1px solid var(--border); }
 .nav nav { display: flex; gap: 12px; flex: 1; }
 .logo { font-weight: 700; color: var(--text-h); text-decoration: none; }
@@ -29,3 +30,16 @@ main { padding: 24px; }
 .slot-text { fill: var(--text-h); font-size: 12px; }
 .plinko-result { font-size: 1.4rem; color: var(--text-h); font-weight: 600; }
 a.tile { display: block; color: var(--text-h); text-decoration: none; }
+
+/* CARDS*/
+.game-card.uncommon { border-color: #22c55e; }
+.collection-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; margin-bottom: 24px; }
+.mini-card { position: relative; padding: 8px; border: 2px solid; border-radius: 10px; font-size: 13px; }
+.mini-card img { width: 100%; display: block; }
+.mini-card.common { border-color: #9ca3af; }
+.mini-card.uncommon { border-color: #22c55e; }
+.mini-card.rare { border-color: #3b82f6; }
+.mini-card.epic { border-color: #a855f7; }
+.mini-card.legendary { border-color: #f59e0b; }
+.mini-card.locked { opacity: 0.35; filter: grayscale(1); }
+.qty { position: absolute; top: 4px; right: 6px; color: var(--accent); }

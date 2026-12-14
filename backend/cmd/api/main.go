@@ -42,6 +42,9 @@ func main() {
 
 	mux.HandleFunc("POST /api/packs/open", authHandler.RequireAuth(packHandler.OpenPack))
 	mux.HandleFunc("GET /api/cards", authHandler.RequireAuth(packHandler.ListCards))
+	
+	mux.HandleFunc("POST /api/daily", authHandler.RequireAuth(authHandler.ClaimDaily))
+	mux.HandleFunc("GET /api/packs", authHandler.RequireAuth(packHandler.ListPacks))
 
 	gamesHandler := &games.Handler{DB: pool}
 	mux.HandleFunc("GET /api/games/plinko/config", authHandler.RequireAuth(gamesHandler.PlinkoConfig))

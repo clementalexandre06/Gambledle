@@ -1,20 +1,22 @@
-// src/pages/Packs.tsx
-import { useState } from 'react'
-import { api, type Card } from '../api'
+import { useEffect, useState } from 'react'
+import { api, type Card, type PackInfo } from '../api'
 import { useAuth } from '../auth/context'
-
-const PACK_PRICE = 100
 
 export default function Packs() {
   const { user, setPoints } = useAuth()
+  const [packs, setPacks] = useState<PackInfo[]>([])
   const [card, setCard] = useState<Card | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
-  const open = async () => {
+  useEffect(() => {
+    api.packs().then(setPacks).catch((e) => setError(e.message))
+  }, [])
+
+  const open = async (id: string) => {
     setBusy(true); setError(''); setCard(null)
     try {
-      const res = await api.openPack()
+      const res = await api.openPack(id)
       setCard(res.card)
       setPoints(res.new_balance)
     } catch (err) {
@@ -26,10 +28,17 @@ export default function Packs() {
 
   return (
     <>
-      <h1>Ouvrir un pack</h1>
-      <button onClick={open} disabled={busy || (user?.points ?? 0) < PACK_PRICE}>
-        {busy ? '…' : `Ouvrir un pack (${PACK_PRICE} pts)`}
-      </button>
+      <h1>Packs</h1>
+      <div className="grid">
+        {packs.map((p) => (
+          <div key={p.id} className="tile">
+            <h2>{p.name}</h2>
+            <button onClick={() => open(p.id)} disabled={busy || (user?.points ?? 0) < p.price}>
+              Ouvrir ({p.price} pts)
+            </button>
+          </div>
+        ))}
+      </div>
       {error && <p className="error">{error}</p>}
       {card && (
         <div className={`game-card ${card.rarity}`}>

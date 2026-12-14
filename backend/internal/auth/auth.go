@@ -170,6 +170,8 @@ func (h *Handler) RequireAuth(next http.HandlerFunc) http.HandlerFunc {
 	}
 }
 
+const DailyBonus = 100
+
 func (h *Handler) Me(w http.ResponseWriter, r *http.Request) {
 	userID, ok := UserID(r.Context())
 	if !ok {
@@ -178,14 +180,40 @@ func (h *Handler) Me(w http.ResponseWriter, r *http.Request) {
 	}
 	var username string
 	var points int
-	err := h.DB.QueryRow(r.Context(),
-		"SELECT username, points FROM users WHERE id = $1", userID).Scan(&username, &points)
+	var canClaim bool
+	err := h.DB.QueryRow(r.Context(), `
+		SELECT username, points, (last_daily_claim IS NULL OR last_daily_claim < CURRENT_DATE)
+		FROM users WHERE id = $1`, userID).Scan(&username, &points, &canClaim)
 	if err != nil {
 		http.Error(w, "Erreur serveur", http.StatusInternalServerError)
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(map[string]any{"username": username, "points": points})
+	json.NewEncoder(w).Encode(map[string]any{
+		"username": username, "points": points, "can_claim_daily": canClaim,
+	})
+}
+
+func (h *Handler) ClaimDaily(w http.ResponseWriter, r *http.Request) {
+	userID, ok := UserID(r.Context())
+	if !ok {
+		http.Error(w, "Non authentifié", http.StatusUnauthorized)
+		return
+	}
+	var points int
+	err := h.DB.QueryRow(r.Context(), `
+		UPDATE users SET points = points + $2, last_daily_claim = CURRENT_DATE
+		WHERE id = $1 AND (last_daily_claim IS NULL OR last_daily_claim < CURRENT_DATE)
+		RETURNING points`, userID, DailyBonus).Scan(&points)
+	if errors.Is(err, pgx.ErrNoRows) {
+		http.Error(w, "Bonus déjà récupéré aujourd'hui", http.StatusConflict)
+		return
+	} else if err != nil {
+		http.Error(w, "Erreur serveur", http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]int{"points": points})
 }
 
 func (h *Handler) Logout(w http.ResponseWriter, r *http.Request) {
