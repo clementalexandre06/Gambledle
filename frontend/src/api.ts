@@ -11,6 +11,13 @@ export type RouletteBetType = 'straight' | 'red' | 'black' | 'even' | 'odd' | 'l
 export interface RouletteBet { type: RouletteBetType; value: number; amount: number }
 export interface RouletteResult { number: number; color: 'red' | 'black' | 'green'; payout: number; new_balance: number }
 
+export interface PylState {
+  active: boolean; bet: number; step: number; multiplier: number; payout: number
+  status?: 'safe' | 'crashed' | 'cashed_out'
+  new_balance?: number
+  min_bet: number; max_bet: number; multipliers: number[]
+}
+
 
 export class ApiError extends Error {
   status: number
@@ -34,7 +41,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     ...init,
     headers: { 'Content-Type': 'application/json', ...init?.headers },
   })
-  if (!res.ok) throw new ApiError(res.status, (await res.text()).trim() || 'Erreur')
+  if (!res.ok) throw new ApiError(res.status, (await res.text()).trim() || 'Error')
   return res.status === 204 ? (undefined as T) : res.json()
 }
 
@@ -52,4 +59,8 @@ export const api = {
   plinkoConfig: () => request<PlinkoConfig>('/games/plinko/config'),
   plinko: (bet: number, risk: Risk) => request<PlinkoResult>('/games/plinko', body({ bet, risk })),
   roulette: (bets: RouletteBet[]) => request<RouletteResult>('/games/roulette', body({ bets })),
+  pylState: () => request<PylState>('/games/pyl'),
+  pylStart: (bet: number) => request<PylState>('/games/pyl/start', body({ bet })),
+  pylAdvance: () => request<PylState>('/games/pyl/advance', { method: 'POST' }),
+  pylCashout: () => request<PylState>('/games/pyl/cashout', { method: 'POST' }),
 }

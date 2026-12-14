@@ -10,6 +10,7 @@ import Packs from './pages/Packs'
 import Collection from './pages/Collection'
 import Plinko from './pages/Plinko'
 import Roulette from './pages/Roulette'
+import PushYourLuck from './pages/PushYourLuck'
 
 function Layout() {
   const { user, loading, logout, refresh } = useAuth()
@@ -49,6 +50,7 @@ export default function App() {
         <Route path="/plinko" element={<Plinko />} />
         <Route path="/collection" element={<Collection />} />
         <Route path="/roulette" element={<Roulette />} />
+        <Route path="/pyl" element={<PushYourLuck />} />
       </Route>
     </Routes>
   )

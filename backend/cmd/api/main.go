@@ -52,6 +52,11 @@ func main() {
 
 	mux.HandleFunc("POST /api/games/roulette", authHandler.RequireAuth(gamesHandler.PlayRoulette))
 
+	mux.HandleFunc("GET /api/games/pyl", authHandler.RequireAuth(gamesHandler.PylState))
+	mux.HandleFunc("POST /api/games/pyl/start", authHandler.RequireAuth(gamesHandler.PylStart))
+	mux.HandleFunc("POST /api/games/pyl/advance", authHandler.RequireAuth(gamesHandler.PylAdvance))
+	mux.HandleFunc("POST /api/games/pyl/cashout", authHandler.RequireAuth(gamesHandler.PylCashout))
+
 	port := os.Getenv("PORT")
 	if port == "" {
 		port = "8080"

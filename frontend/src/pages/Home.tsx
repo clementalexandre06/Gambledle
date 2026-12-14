@@ -8,6 +8,7 @@ export default function Home() {
       <div className="grid">
         <Link to="/plinko" className="tile">Plinko</Link>
         <Link to="/roulette" className="tile">Roulette</Link>
+        <Link to="/pyl" className="tile">Asteroid Belt</Link>
       </div>
     </>
   )

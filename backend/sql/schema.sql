@@ -68,3 +68,11 @@ FROM unnest(ARRAY['Andromède','Machine pneumatique','Oiseau de paradis','Aigle'
   'Réticule','Flèche','Sculpteur','Écu de Sobieski','Serpent','Sextant','Télescope','Triangle',
   'Triangle austral','Toucan','Voiles','Poisson volant','Renard']) AS n
 ON CONFLICT DO NOTHING;
+
+-- Push Your Luck
+CREATE TABLE IF NOT EXISTS pyl_games (
+    user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, -- une seule partie active par joueur
+    bet INTEGER NOT NULL CHECK (bet > 0),
+    step INTEGER NOT NULL DEFAULT 0 CHECK (step >= 0),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
