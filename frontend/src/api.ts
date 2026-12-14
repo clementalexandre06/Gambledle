@@ -7,6 +7,11 @@ export interface Card { id: number; name: string; rarity: Rarity; category: Cate
 export interface Me { username: string; points: number; can_claim_daily: boolean }
 export interface PackInfo { id: string; name: string; price: number }
 
+export type RouletteBetType = 'straight' | 'red' | 'black' | 'even' | 'odd' | 'low' | 'high' | 'dozen' | 'column'
+export interface RouletteBet { type: RouletteBetType; value: number; amount: number }
+export interface RouletteResult { number: number; color: 'red' | 'black' | 'green'; payout: number; new_balance: number }
+
+
 export class ApiError extends Error {
   status: number
   constructor(status: number, message: string) {
@@ -46,4 +51,5 @@ export const api = {
   cards: () => request<CollectionCard[]>('/cards'),
   plinkoConfig: () => request<PlinkoConfig>('/games/plinko/config'),
   plinko: (bet: number, risk: Risk) => request<PlinkoResult>('/games/plinko', body({ bet, risk })),
+  roulette: (bets: RouletteBet[]) => request<RouletteResult>('/games/roulette', body({ bets })),
 }

@@ -7,6 +7,7 @@ export default function Home() {
       <p>Joue pour gagner des points, puis ouvre des packs !</p>
       <div className="grid">
         <Link to="/plinko" className="tile">Plinko</Link>
+        <Link to="/roulette" className="tile">Roulette</Link>
       </div>
     </>
   )

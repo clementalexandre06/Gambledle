@@ -50,6 +50,8 @@ func main() {
 	mux.HandleFunc("GET /api/games/plinko/config", authHandler.RequireAuth(gamesHandler.PlinkoConfig))
 	mux.HandleFunc("POST /api/games/plinko", authHandler.RequireAuth(gamesHandler.PlayPlinko))
 
+	mux.HandleFunc("POST /api/games/roulette", authHandler.RequireAuth(gamesHandler.PlayRoulette))
+
 	port := os.Getenv("PORT")
 	if port == "" {
 		port = "8080"
