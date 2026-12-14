@@ -12,6 +12,15 @@ export class ApiError extends Error {
   }
 }
 
+export type Risk = 'low' | 'medium' | 'high'
+export interface PlinkoConfig {
+  rows: number; min_bet: number; max_bet: number
+  multipliers: Record<Risk, number[]>
+}
+export interface PlinkoResult {
+  path: number[]; slot: number; multiplier: number; payout: number; new_balance: number
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`/api${path}`, {
     ...init,
@@ -30,4 +39,6 @@ export const api = {
   me: () => request<Me>('/me'),
   openPack: () => request<{ card: Card; new_balance: number }>('/packs/open', { method: 'POST' }),
   cards: () => request<CollectionCard[]>('/cards'),
+  plinkoConfig: () => request<PlinkoConfig>('/games/plinko/config'),
+  plinko: (bet: number, risk: Risk) => request<PlinkoResult>('/games/plinko', body({ bet, risk })),
 }

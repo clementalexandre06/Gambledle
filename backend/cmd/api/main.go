@@ -10,6 +10,7 @@ import (
 
 	"gambledle/internal/packs"
 	"gambledle/internal/auth"
+	"gambledle/internal/games"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -41,6 +42,10 @@ func main() {
 
 	mux.HandleFunc("POST /api/packs/open", authHandler.RequireAuth(packHandler.OpenPack))
 	mux.HandleFunc("GET /api/cards", authHandler.RequireAuth(packHandler.ListCards))
+
+	gamesHandler := &games.Handler{DB: pool}
+	mux.HandleFunc("GET /api/games/plinko/config", authHandler.RequireAuth(gamesHandler.PlinkoConfig))
+	mux.HandleFunc("POST /api/games/plinko", authHandler.RequireAuth(gamesHandler.PlayPlinko))
 
 	port := os.Getenv("PORT")
 	if port == "" {

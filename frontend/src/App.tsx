@@ -5,6 +5,7 @@ import Login from './pages/Login'
 import Home from './pages/Home'
 import Packs from './pages/packs'
 import './App.css'
+import Plinko from './pages/Plinko'
 
 function Layout() {
   const { user, loading, logout } = useAuth()
@@ -33,6 +34,7 @@ export default function App() {
       <Route element={<Layout />}>
         <Route path="/" element={<Home />} />
         <Route path="/packs" element={<Packs />} />
+        <Route path="/plinko" element={<Plinko />} />
       </Route>
     </Routes>
   )
